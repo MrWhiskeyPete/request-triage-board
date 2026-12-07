@@ -1,0 +1,33 @@
+# Local data and backups — never commit customer records
+data/
+*.db
+*.sqlite
+*.sqlite3
+*.bak
+*.bak*
+*.tgz
+*.tar.gz
+src-backups/
+
+# Secrets and local env
+.env
+.env.*
+!.env.example
+triage-v2-readonly.env
+BOARD_PASSCODE.txt
+*.pem
+*.key
+
+# Logs and runtime
+*.log
+logs/
+*.pid
+
+# Python / Node
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+node_modules/
+frontend/dist/

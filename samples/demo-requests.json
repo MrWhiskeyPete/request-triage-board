@@ -1,0 +1,117 @@
+{
+  "as_of": "2026-12-07",
+  "requests": [
+    {
+      "id": "R-1001",
+      "customer": "Harborview Works",
+      "contact": "Customer",
+      "channel": "email",
+      "ask": "Replacement seals, 2 inch, quantity 12",
+      "opened": "2026-12-04",
+      "last_activity": "2026-12-07",
+      "stage": "New / Intake",
+      "owner": "Inside sales",
+      "next_action": "Send supplier RFQs for replacement seals",
+      "priority": "P2",
+      "ball_in_court": "inside_sales"
+    },
+    {
+      "id": "R-1002",
+      "customer": "Cedar Creek Foods",
+      "contact": "Customer",
+      "channel": "email",
+      "ask": "Stainless flanges, quantity 8",
+      "opened": "2026-12-03",
+      "last_activity": "2026-12-06",
+      "stage": "RFQ Out",
+      "owner": "Inside sales",
+      "next_action": "Waiting on the vendor quote from Maple Components",
+      "priority": "P2",
+      "refs": [
+        "RFQ-1002"
+      ],
+      "ball_in_court": "vendor"
+    },
+    {
+      "id": "R-1003",
+      "customer": "Northfield Labs",
+      "contact": "Customer",
+      "channel": "email",
+      "ask": "Solenoid valves, quantity 4",
+      "opened": "2026-12-01",
+      "last_activity": "2026-12-07",
+      "stage": "RFQ Out",
+      "owner": "Inside sales",
+      "next_action": "Mark up the vendor quote and send the customer quote",
+      "priority": "P1",
+      "refs": [
+        "Maple Components QT-1004"
+      ],
+      "ball_in_court": "inside_sales"
+    },
+    {
+      "id": "R-1004",
+      "customer": "Meadowland Municipal",
+      "contact": "Customer",
+      "channel": "email",
+      "ask": "Vibration transmitter, quantity 1",
+      "opened": "2025-11-20",
+      "last_activity": "2026-12-02",
+      "stage": "Quoted",
+      "owner": "Outside sales",
+      "next_action": "Customer is reviewing the quote",
+      "priority": "P3",
+      "refs": [
+        "QT-1007"
+      ],
+      "quote_number": "QT-1007",
+      "ball_in_court": "customer"
+    },
+    {
+      "id": "R-1005",
+      "customer": "North Harbor Marine",
+      "contact": "Customer",
+      "channel": "email",
+      "ask": "Ground clamps, quantity 20",
+      "opened": "2026-11-28",
+      "last_activity": "2026-12-07",
+      "stage": "Order/PO",
+      "owner": "Inside sales",
+      "next_action": "Enter the order in the ERP",
+      "priority": "hot",
+      "refs": [
+        "ORD-2004"
+      ],
+      "ball_in_court": "inside_sales"
+    },
+    {
+      "id": "R-1006",
+      "customer": "Cedar Creek Foods",
+      "contact": "Customer",
+      "channel": "email",
+      "ask": "Pump repair kit",
+      "opened": "2026-11-10",
+      "last_activity": "2026-12-01",
+      "stage": "In fulfillment",
+      "owner": "Inside sales",
+      "next_action": "Chase the supplier for tracking",
+      "priority": "P2",
+      "so_number": "SO-2001",
+      "ball_in_court": "inside_sales"
+    },
+    {
+      "id": "R-1007",
+      "customer": "Harborview Works",
+      "contact": "Customer",
+      "channel": "email",
+      "ask": "Gasket set, already delivered",
+      "opened": "2026-10-15",
+      "last_activity": "2026-11-02",
+      "stage": "Delivered/Closed",
+      "owner": "Outside sales",
+      "next_action": "",
+      "priority": "P4",
+      "ball_in_court": "done"
+    }
+  ]
+}

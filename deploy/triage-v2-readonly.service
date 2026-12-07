@@ -1,0 +1,22 @@
+[Unit]
+Description=Request Triage Board (inside sales, read-only)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/triage-v2
+Environment=HOST=127.0.0.1
+Environment=PORT=8771
+Environment=TRIAGE_READONLY=1
+# Set TRIAGE_READONLY_PASSCODE in the funnel environment only. Do not commit it.
+Environment=DB_PATH=%h/triage-v2/data/triage.db
+Environment=REQUESTS_JSON=%h/triage-v2/samples/demo-requests.json
+Environment=HERMES_TRIAGE_PATH=%h/triage-v2/data/agent_export.json
+Environment=HERMES_OUTBOX_PATH=%h/triage-v2/data/outbox.jsonl
+Environment=STATIC_DIR=%h/triage-v2/frontend/dist
+ExecStart=%h/triage-v2/.venv/bin/python -m backend.readonly_app
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

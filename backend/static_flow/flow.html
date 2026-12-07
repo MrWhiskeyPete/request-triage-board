@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Jobs Board</title>
+<script>
+  // Theme before first paint: ?theme= (screenshots) > saved choice > OS setting.
+  (function () {
+    var q = new URLSearchParams(location.search).get("theme");
+    var saved = null; try { saved = localStorage.getItem("flowTheme"); } catch (e) {}
+    var os = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", q === "dark" || q === "light" ? q : (saved || os));
+  })();
+</script>
+<style>
+  :root {
+    --bg: #eef2f7; --surface: #ffffff; --surface-2: #f5f7fb; --ink: #0b1220; --muted: #44536a; --line: #d3dbe6;
+    --accent: #0b6b67; --accent-hover: #095854; --accent-ink: #ffffff;
+    --red: #b42318; --red-line: #d92d20; --red-bg: #fee4e2; --red-ink: #8a1c12;
+    --chip: #e8edf4; --chip-ink: #1d2939;
+    --shadow: 0 1px 2px rgba(16,24,40,.06), 0 2px 6px rgba(16,24,40,.06);
+    --shadow-up: 0 10px 28px rgba(16,24,40,.18), 0 4px 10px rgba(16,24,40,.10);
+    --col-bg: rgba(255,255,255,.55);
+    --c-request: #2563eb; --c-pricing: #d19a00; --c-quoted: #e0560b; --c-order: #0f766e; --c-on_order: #5b6b80; --c-receive: #15803d;
+    --ci-pricing: #2b1d00;
+    --hot: #ff5a1f; --hot-2: #e11d48; --hot-glow: rgba(255,90,31,.55); --hot-ink: #ffffff;
+    --focus: #f59e0b;
+    color-scheme: light;
+  }
+  [data-theme="dark"] {
+    --bg: #0d131c; --surface: #172131; --surface-2: #1e2a3d; --ink: #eef3f9; --muted: #b3c0d1; --line: #2e3b50;
+    --accent: #2dd4bf; --accent-hover: #5eead4; --accent-ink: #042f2b;
+    --red: #ff8a80; --red-line: #f87171; --red-bg: rgba(248,113,113,.16); --red-ink: #ffb4ab;
+    --chip: #24324a; --chip-ink: #dbe5f1;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 2px 8px rgba(0,0,0,.3);
+    --shadow-up: 0 14px 36px rgba(0,0,0,.6), 0 4px 12px rgba(0,0,0,.45);
+    --col-bg: rgba(255,255,255,.03);
+    --c-request: #60a5fa; --c-pricing: #facc15; --c-quoted: #fb7c3c; --c-order: #2dd4bf; --c-on_order: #9fb0c6; --c-receive: #4ade80;
+    --hot: #ff7a3d; --hot-2: #ff4d6d; --hot-glow: rgba(255,122,61,.6); --hot-ink: #1a0600;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--ink); font: 17px/1.45 "Segoe UI", Inter, system-ui, sans-serif; display: flex; flex-direction: column; }
+  header { padding: 14px 22px 10px; background: var(--surface); border-bottom: 1px solid var(--line); box-shadow: var(--shadow); display: flex; gap: 16px; align-items: flex-start; }
+  header .text { flex: 1; min-width: 0; }
+  header h1 { margin: 0; font-size: 26px; letter-spacing: -0.015em; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  header h1 small { font-size: 15px; color: var(--muted); font-weight: 500; }
+  .howto { margin: 6px 0 2px; font-size: 17px; }
+  .legend { margin: 0; font-size: 15px; color: var(--muted); }
+  .legend b, .howto .redword { color: var(--red); }
+  .theme { flex: none; width: 46px; height: 46px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font-size: 22px; cursor: pointer; display: grid; place-items: center; }
+  .theme:hover { border-color: var(--accent); }
+  main { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(6, minmax(260px, 1fr)); gap: 14px; padding: 14px 18px; overflow-x: auto; }
+  .col { --c: var(--accent); display: flex; flex-direction: column; min-height: 0; background: var(--col-bg); border: 1px solid var(--line); border-top: 5px solid var(--c); border-radius: 14px; background-image: linear-gradient(to bottom, color-mix(in srgb, var(--c) 10%, transparent), transparent 140px); }
+  .col h2 { margin: 0; padding: 12px 14px 4px; font-size: 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px; }
+  .col h2 > span:first-child { flex: 1 1 150px; }
+  .fl { vertical-align: -0.12em; }
+  .hotbadge .fl, .col h2 .h .fl, .hotonly.on .fl { color: #fff3c4; }
+  .col h2 > span:last-child { white-space: nowrap; }
+  .col h2 .n { background: var(--c); color: var(--ci, #fff); border-radius: 999px; padding: 1px 11px; font-size: 18px; }
+  [data-theme="dark"] .col h2 .n { color: #0b1220; }
+  .col h2 .h { background: linear-gradient(135deg, var(--hot), var(--hot-2)); color: #fff; border-radius: 999px; padding: 0 9px; font-size: 14px; margin-left: 6px; font-weight: 800; box-shadow: 0 0 10px var(--hot-glow); }
+  /* HOT: glowing flame ring, distinct from the red left bar. */
+  .card.hot { border: 2px solid var(--hot); box-shadow: 0 0 0 4px var(--hot-glow), 0 0 26px var(--hot-glow), var(--shadow); }
+  .card.hot.red { border-left: 8px solid var(--red-line); }
+  .card.hot:hover, .card.hot.hover { box-shadow: 0 0 0 3px var(--hot-glow), 0 0 30px var(--hot-glow), var(--shadow-up); }
+  .hotbadge { display: inline-flex; align-items: center; gap: 4px; background: linear-gradient(135deg, var(--hot), var(--hot-2)); color: #fff; font-weight: 800; font-size: 14px; letter-spacing: .06em; border-radius: 999px; padding: 2px 10px; margin-bottom: 7px; box-shadow: 0 0 12px var(--hot-glow); }
+  button.flame { flex: none; width: 36px; height: 36px; margin: -4px -4px 0 2px; border-radius: 999px; border: 1px dashed var(--line); background: transparent; color: var(--muted); font-size: 19px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  button.flame:hover { color: var(--hot); border-color: var(--hot); }
+  button.flame.on { color: var(--hot); border: 2px solid var(--hot); background: color-mix(in srgb, var(--hot) 18%, transparent); box-shadow: 0 0 10px var(--hot-glow); }
+  .hotonly { flex: none; height: 46px; color: var(--ink); display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font-size: 16px; font-weight: 700; cursor: pointer; }
+  .hotonly.on { background: linear-gradient(135deg, var(--hot), var(--hot-2)); color: #fff; border-color: transparent; box-shadow: 0 0 12px var(--hot-glow); }
+  .custpick { flex: none; display: flex; align-items: center; gap: 8px; }
+  .custpick select { height: 46px; min-width: 240px; max-width: 360px; font: inherit; font-size: 17px; font-weight: 600; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 0 14px; cursor: pointer; }
+  .custpick select.on { border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+  .custpick button { height: 46px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font-size: 16px; font-weight: 700; cursor: pointer; }
+  .custpick button:hover { border-color: var(--accent); }
+  .filternote { color: var(--accent); font-weight: 700; }
+  #panel .hotrow { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; }
+  #panel .hotrow button.flame { width: auto; height: 44px; padding: 0 16px; margin: 0; font-size: 17px; font-weight: 700; color: var(--ink); border-radius: 10px; }
+  .col h2 .r { background: var(--red-bg); color: var(--red-ink); border: 1px solid var(--red-line); border-radius: 999px; padding: 0 9px; font-size: 14px; margin-left: 6px; font-weight: 700; }
+  .col .step { padding: 0 14px 8px; font-size: 14px; color: var(--muted); }
+  /* Padding leaves room for the hover-grown card so overflow never clips it. */
+  .cards { overflow-y: auto; overflow-x: hidden; padding: 12px 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+  .card { position: relative; z-index: 1; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 13px 14px; box-shadow: var(--shadow);
+          transform: scale(1); transform-origin: center; transition: transform 150ms ease, box-shadow 150ms ease; will-change: transform; }
+  .card:hover, .card.hover, .card:focus-within { transform: scale(1.06); z-index: 5; box-shadow: var(--shadow-up); }
+  .card.red { border: 2px solid var(--red-line); border-left-width: 8px; }
+  .admin .card { cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover, .card.hover, .card:focus-within { transform: none; } }
+  .late { background: var(--red-bg); color: var(--red-ink); font-weight: 700; font-size: 15px; border-radius: 8px; padding: 3px 9px; margin-bottom: 8px; }
+  .top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+  .cust { font-size: 19px; font-weight: 700; line-height: 1.25; }
+  .id { flex: none; font-size: 13px; color: var(--muted); font-family: Consolas, ui-monospace, monospace; padding-top: 3px; }
+  .item { margin-top: 3px; }
+  .wait { margin-top: 6px; font-size: 15px; color: var(--muted); }
+  .wait b { color: var(--ink); }
+  .next { margin-top: 9px; padding: 8px 10px; background: var(--surface-2); border-radius: 10px; font-size: 16px; border-left: 4px solid var(--c, var(--accent)); }
+  .next b { display: block; font-size: 12.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .refs { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .refs span { background: var(--chip); color: var(--chip-ink); border-radius: 7px; padding: 2px 8px; font-size: 14px; font-family: Consolas, ui-monospace, monospace; }
+  .btns { display: flex; gap: 8px; margin-top: 11px; }
+  button.go { flex: 1; min-height: 46px; border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font-size: 16.5px; font-weight: 700; cursor: pointer; }
+  button.go:hover { background: var(--accent-hover); }
+  button.edit { min-height: 46px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font-size: 16px; font-weight: 600; cursor: pointer; }
+  button.edit:hover { border-color: var(--accent); }
+  button:focus-visible, .card:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  button[disabled] { opacity: .55; cursor: wait; }
+  .empty { color: var(--muted); padding: 8px 4px; font-size: 15px; }
+  footer { padding: 4px 18px 14px; display: flex; gap: 14px; flex-wrap: wrap; }
+  details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 7px 14px; font-size: 15px; max-width: 48%; box-shadow: var(--shadow); }
+  details summary { cursor: pointer; font-weight: 700; font-size: 16px; }
+  details li { margin: 3px 0; }
+  details .id { display: inline; padding: 0; }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #0b1220; color: #fff; padding: 12px 16px; border-radius: 12px; font-size: 18px; display: none; align-items: center; gap: 16px; box-shadow: 0 8px 30px rgba(0,0,0,.35); z-index: 40; border: 1px solid #334155; }
+  #toast.show { display: flex; }
+  button.undo { min-height: 40px; padding: 0 18px; border: 2px solid #fff; border-radius: 9px; background: transparent; color: #fff; font-size: 17px; font-weight: 700; cursor: pointer; }
+  #err { color: var(--red); font-weight: 700; }
+  /* Admin edit panel */
+  #scrim { position: fixed; inset: 0; background: rgba(2,6,23,.45); z-index: 30; display: none; }
+  #panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100vw); background: var(--surface); color: var(--ink); z-index: 31; box-shadow: -12px 0 40px rgba(0,0,0,.3);
+           transform: translateX(100%); transition: transform 180ms ease; display: flex; flex-direction: column; border-left: 1px solid var(--line); }
+  #panel.open { transform: none; }
+  #scrim.open { display: block; }
+  @media (prefers-reduced-motion: reduce) { #panel { transition: none; } }
+  #panel .ph { padding: 16px 20px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  #panel .ph h3 { margin: 0; font-size: 21px; }
+  #panel .pb { flex: 1; overflow-y: auto; padding: 16px 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; align-content: start; }
+  #panel .pf { padding: 14px 20px; border-top: 1px solid var(--line); display: flex; gap: 10px; align-items: center; }
+  #panel label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  #panel label.wide { grid-column: 1 / -1; }
+  #panel input, #panel select, #panel textarea { font: inherit; font-size: 16px; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 9px; padding: 9px 10px; min-height: 42px; }
+  #panel textarea { min-height: 70px; resize: vertical; }
+  #panel .notes { grid-column: 1 / -1; font-size: 14px; color: var(--muted); }
+  #panel .notes div { background: var(--surface-2); border-radius: 8px; padding: 6px 9px; margin-top: 6px; color: var(--ink); }
+  #panel .msg { flex: 1; font-size: 15px; color: var(--muted); }
+  #panel .msg.bad { color: var(--red); font-weight: 700; }
+  button.save { min-height: 46px; padding: 0 22px; border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font-size: 17px; font-weight: 700; cursor: pointer; }
+  button.x { width: 42px; height: 42px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font-size: 20px; cursor: pointer; }
+</style>
+</head>
+<body>
+<header>
+  <div class="text">
+    <h1>Jobs Board <small id="asof"></small> <small id="err"></small></h1>
+    <p class="howto"><b>How to use:</b> One card = one job. Do the <b>“Do this next”</b> step on the card, then click <b>Done, next step</b> to move it right. Work the <b class="redword">red</b> cards first.<span id="adminhint"></span></p>
+    <p class="legend" id="legend"></p>
+  </div>
+  <div class="custpick"><select id="custSel" aria-label="Customer" title="Show one customer"><option value="">All customers</option></select><button type="button" id="custClear" title="Show all customers" hidden>✕ Clear</button></div>
+  <button class="hotonly" id="hotOnly" type="button" aria-pressed="false" title="Show only HOT jobs"><svg class="fl" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><path fill="currentColor" d="M12 1.5c1.2 3.8-1.6 5.9-1.6 8.6 0 1.5 1.1 2.6 2.4 2.6 1.6 0 2.6-1.4 2.3-3.2 2.4 1.7 3.8 4.3 3.8 6.9A6.9 6.9 0 0 1 12 23.3a6.9 6.9 0 0 1-6.9-6.9C5.1 11.6 9.9 9 12 1.5z"/></svg> HOT only</button>
+  <button class="theme" id="themeBtn" type="button" title="Switch light / dark" aria-label="Switch light or dark mode"></button>
+</header>
+<main id="board"><div class="empty">Loading…</div></main>
+<footer id="foot"></footer>
+<div id="toast" role="status" aria-live="polite"><span id="toastText"></span><button class="undo" id="undoBtn">Undo</button></div>
+<div id="scrim"></div>
+<aside id="panel" aria-hidden="true" aria-label="Edit job"></aside>
+<script>
+(function () {
+  var base = location.pathname.replace(/\/flow\/?$/, "");
+  var api = base + "/api/flow";
+  var params = new URLSearchParams(location.search);
+  var scope = params.get("scope");
+  var query = scope ? "?scope=" + encodeURIComponent(scope) : "";
+  var undoTimer = null, pendingUndo = null, busy = false, isAdmin = false, panelOpen = false, editing = null, lastData = null;
+  var custPick = ""; try { custPick = localStorage.getItem("flowCustomer") || ""; } catch (e) {}
+  if (params.get("customer")) custPick = params.get("customer");
+  var hotOnly = false; try { hotOnly = localStorage.getItem("flowHotOnly") === "1"; } catch (e) {}
+  var demoHot = (params.get("demohot") || "").split(",").filter(Boolean); // screenshot-only, never saved
+  var STAGES = [["New / Intake","Request"],["Needs Quote","Request"],["RFQ Out","Pricing"],["Waiting on Supplier","Pricing"],["Quoted","Quoted / Follow-up"],["Order/PO","Order Entered"],["In fulfillment","On Order"],["Delivered/Closed","Done"],["Lost","Dead / Lost"]];
+  var FIELDS = [
+    ["customer","Customer","text",1],["contact","Contact","text",0],["owner","Owner","owner",0],
+    ["ask","Item / request","area",1],
+    ["quote_number","Quote #","text",0],["po_number","PO #","text",0],["so_number","SO #","text",0],["tracking_number","Tracking #","text",0],
+    ["need_date","Need date","date",0],["promise_date","Promise date","date",0],["est_value","Est. value ($)","number",0],["stage","Stage / column","stage",0],
+    ["next_action","Do this next","area",1]
+  ];
+  var FL = '<svg class="fl" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><path fill="currentColor" d="M12 1.5c1.2 3.8-1.6 5.9-1.6 8.6 0 1.5 1.1 2.6 2.4 2.6 1.6 0 2.6-1.4 2.3-3.2 2.4 1.7 3.8 4.3 3.8 6.9A6.9 6.9 0 0 1 12 23.3a6.9 6.9 0 0 1-6.9-6.9C5.1 11.6 9.9 9 12 1.5z"/></svg>';
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function md(d) { if (!d) return ""; var p = String(d).slice(0, 10).split("-"); return p.length === 3 ? (+p[1]) + "/" + (+p[2]) : esc(d); }
+
+  // Theme toggle
+  var themeBtn = document.getElementById("themeBtn");
+  function paintBtn() { var dark = document.documentElement.getAttribute("data-theme") === "dark"; themeBtn.textContent = dark ? "☀" : "☾"; themeBtn.title = dark ? "Switch to light mode" : "Switch to dark mode"; }
+  themeBtn.addEventListener("click", function () {
+    var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try { localStorage.setItem("flowTheme", next); } catch (e) {}
+    paintBtn();
+  });
+  if (window.matchMedia) matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function (e) {
+    var saved = null; try { saved = localStorage.getItem("flowTheme"); } catch (x) {}
+    if (!saved && !params.get("theme")) { document.documentElement.setAttribute("data-theme", e.matches ? "dark" : "light"); paintBtn(); }
+  });
+  paintBtn();
+
+  function card(c) {
+    var refs = [];
+    if (c.quote) refs.push("Quote " + esc(c.quote));
+    if (c.po) refs.push("PO " + esc(c.po));
+    if (c.so) refs.push("SO " + esc(c.so));
+    if (c.promise_date) refs.push("Promise " + md(c.promise_date));
+    if (c.need_date) refs.push("Need by " + md(c.need_date));
+    return '<div class="card' + (c.red ? ' red' : '') + (c.hot ? ' hot' : '') + '" data-card="' + esc(c.id) + '"' + (isAdmin ? ' tabindex="0" title="Click to edit"' : '') + '>' +
+      (c.hot ? '<div class="hotbadge">' + FL + ' HOT</div> ' : '') +
+      (c.red ? '<div class="late">⚠ ' + esc(c.red_reason) + '</div>' : '') +
+      '<div class="top"><div class="cust">' + esc(c.customer) + '</div><span class="id">' + esc(c.id) + '</span>' +
+        (isAdmin ? '<button class="flame' + (c.hot ? ' on' : '') + '" data-hot="' + esc(c.id) + '" data-on="' + (c.hot ? 1 : 0) + '" aria-pressed="' + (c.hot ? 'true' : 'false') + '" title="' + (c.hot ? 'Turn HOT off' : 'Mark HOT (top priority)') + '">' + FL + '</button>' : '') + '</div>' +
+      '<div class="item">' + esc(c.item) + '</div>' +
+      (c.waiting_on ? '<div class="wait">Waiting on: <b>' + esc(c.waiting_on) + '</b></div>' : '') +
+      '<div class="next"><b>Do this next</b>' + esc(c.do_next) + '</div>' +
+      (refs.length ? '<div class="refs">' + refs.map(function (r) { return '<span>' + r + '</span>'; }).join("") + '</div>' : '') +
+      ((c.next_column || isAdmin) ? '<div class="btns">' +
+        (c.next_column ? '<button class="go" data-id="' + esc(c.id) + '" title="Move to ' + esc(c.next_title) + '">Done, next step → ' + esc(c.next_title) + '</button>' : '') +
+        (isAdmin ? '<button class="edit" data-edit="' + esc(c.id) + '">Edit</button>' : '') + '</div>' : '') +
+      '</div>';
+  }
+  function prep(data) {
+    data = JSON.parse(JSON.stringify(data));
+    data.columns.forEach(function (col) {
+      col.cards.forEach(function (c) { if (demoHot.indexOf(c.id) >= 0) c.hot = true; });
+      col.cards.sort(function (a, b) { return (b.hot - a.hot) || (b.red - a.red) || ((b.idle_days || 0) - (a.idle_days || 0)) || (a.id < b.id ? -1 : 1); });
+      var mine = custPick ? col.cards.filter(function (c) { return c.customer === custPick; }) : col.cards;
+      col.hot = mine.filter(function (c) { return c.hot; }).length;
+      col.shown = hotOnly ? mine.filter(function (c) { return c.hot; }) : mine;
+      col.count = col.shown.length;
+      col.red = col.shown.filter(function (c) { return c.red; }).length;
+    });
+    ["done", "lost"].forEach(function (k) {
+      var g = data[k];
+      g.cards = g.cards.filter(function (c) { return (!custPick || c.customer === custPick) && (!hotOnly || c.hot); });
+      g.count = g.cards.length;
+    });
+    return data;
+  }
+  function fillCustomers(raw) {
+    // Same as the old board: alphabetical, exact names from cards in this scope (server already hides other branches).
+    var names = {};
+    raw.columns.forEach(function (col) { col.cards.forEach(function (c) { if (c.customer) names[c.customer] = 1; }); });
+    ["done", "lost"].forEach(function (k) { raw[k].cards.forEach(function (c) { if (c.customer) names[c.customer] = 1; }); });
+    var list = Object.keys(names).sort(function (a, b) { return a.localeCompare(b); });
+    if (custPick && list.indexOf(custPick) < 0) { custPick = ""; try { localStorage.removeItem("flowCustomer"); } catch (e) {} }
+    var sel = document.getElementById("custSel");
+    sel.innerHTML = '<option value="">All customers</option>' + list.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join("");
+    sel.value = custPick;
+    sel.className = custPick ? "on" : "";
+    document.getElementById("custClear").hidden = !custPick;
+  }
+  function render(raw) {
+    lastData = raw;
+    fillCustomers(raw);
+    var data = prep(raw);
+    var hb = document.getElementById("hotOnly"); hb.className = "hotonly" + (hotOnly ? " on" : ""); hb.setAttribute("aria-pressed", hotOnly ? "true" : "false");
+    isAdmin = data.role === "admin";
+    document.body.classList.toggle("admin", isAdmin);
+    document.getElementById("adminhint").textContent = isAdmin ? " Click a card (or Edit) to change its facts." : "";
+    document.getElementById("legend").innerHTML = "<b>Red</b> = " + esc(data.legend.replace(/^Red = /, ""));
+    document.getElementById("asof").textContent = "Updated " + new Date().toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
+    document.getElementById("board").innerHTML = data.columns.map(function (col) {
+      return '<section class="col" style="--c: var(--c-' + esc(col.key) + '); --ci: var(--ci-' + esc(col.key) + ', #fff)"><h2><span>' + esc(col.title) + '</span><span><span class="n" title="cards">' + col.count + '</span>' +
+        (col.hot ? '<span class="h" title="HOT cards">' + FL + ' ' + col.hot + '</span>' : '') +
+        (col.red ? '<span class="r" title="red cards">' + col.red + ' red</span>' : '') + '</span></h2>' +
+        '<div class="step">' + esc(col.todo) + '</div>' +
+        '<div class="cards">' + (col.shown.length ? col.shown.map(card).join("") : '<div class="empty">' + (hotOnly || custPick ? 'No matching jobs here.' : 'Nothing here.') + '</div>') + '</div></section>';
+    }).join("");
+    function list(group) { return group.cards.map(function (c) { return '<li' + (isAdmin ? ' data-card="' + esc(c.id) + '" style="cursor:pointer"' : '') + '>' + esc(c.customer) + ' — ' + esc(c.item) + ' <span class="id">' + esc(c.id) + '</span></li>'; }).join(""); }
+    document.getElementById("foot").innerHTML =
+      '<details><summary>Done (' + data.done.count + ')</summary><ul>' + list(data.done) + '</ul></details>' +
+      '<details><summary>Dead / Lost (' + data.lost.count + ')</summary><ul>' + list(data.lost) + '</ul></details>';
+    var demo = params.get("shot");
+    if (demo === "hover") { var first = document.querySelector('.col:nth-child(3) .card'); if (first) first.classList.add("hover"); }
+  }
+  function load() {
+    return fetch(api + query, {credentials: "same-origin", cache: "no-store"}).then(function (r) {
+      if (r.status === 401) { location.reload(); return; }
+      if (!r.ok) throw new Error("Could not load the board (" + r.status + ")");
+      return r.json().then(function (d) { document.getElementById("err").textContent = ""; render(d); });
+    }).catch(function (e) { document.getElementById("err").textContent = e.message; });
+  }
+  function send(method, url, body, flow) {
+    var h = {"Content-Type": "application/json"}; if (flow) h["X-Flow"] = "1";
+    return fetch(url, {method: method, credentials: "same-origin", headers: h, body: JSON.stringify(body || {})})
+      .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.detail || ("Error " + r.status)); return d; }); });
+  }
+  function toast(text, moveId) {
+    clearTimeout(undoTimer);
+    pendingUndo = moveId;
+    document.getElementById("toastText").textContent = text;
+    document.getElementById("undoBtn").style.display = moveId ? "" : "none";
+    document.getElementById("toast").className = "show";
+    undoTimer = setTimeout(function () { document.getElementById("toast").className = ""; pendingUndo = null; }, 10000);
+  }
+  function advance(b) {
+    if (busy) return;
+    busy = true; b.disabled = true;
+    send("POST", api + "/jobs/" + encodeURIComponent(b.getAttribute("data-id")) + "/advance" + query, {}, true).then(function (d) {
+      toast(d.job_id + " moved to " + d.to + ".", d.move_id);
+      return load();
+    }).catch(function (err) { toast("Not moved: " + err.message, null); b.disabled = false; })
+      .then(function () { busy = false; });
+  }
+  function onBoardClick(e) {
+    var b = e.target.closest("button.go");
+    if (b) { advance(b); return; }
+    if (!isAdmin) return;
+    var fl = e.target.closest("[data-hot]");
+    if (fl) { e.stopPropagation(); setHot(fl.getAttribute("data-hot"), fl.getAttribute("data-on") !== "1", fl); return; }
+    var ed = e.target.closest("[data-edit]") || e.target.closest("[data-card]");
+    if (ed) openPanel(ed.getAttribute("data-edit") || ed.getAttribute("data-card"));
+  }
+  function setHot(id, on, el) {
+    if (!isAdmin || busy) return;
+    busy = true; if (el) el.disabled = true;
+    send("PATCH", base + "/api/jobs/" + encodeURIComponent(id), {priority: on ? "hot" : null}).then(function () {
+      toast(id + (on ? " marked HOT" : " is no longer HOT") + ".", null);
+      return load();
+    }).catch(function (err) { toast("Not changed: " + err.message, null); if (el) el.disabled = false; })
+      .then(function () { busy = false; });
+  }
+  function setCustomer(name) {
+    custPick = name || "";
+    try { if (custPick) localStorage.setItem("flowCustomer", custPick); else localStorage.removeItem("flowCustomer"); } catch (e) {}
+    if (lastData) render(lastData);
+  }
+  document.getElementById("custSel").addEventListener("change", function () { setCustomer(this.value); });
+  document.getElementById("custClear").addEventListener("click", function () { setCustomer(""); });
+  document.getElementById("hotOnly").addEventListener("click", function () {
+    hotOnly = !hotOnly; try { localStorage.setItem("flowHotOnly", hotOnly ? "1" : "0"); } catch (e) {}
+    if (lastData) render(lastData);
+  });
+  document.getElementById("board").addEventListener("click", onBoardClick);
+  document.getElementById("foot").addEventListener("click", onBoardClick);
+  document.getElementById("board").addEventListener("keydown", function (e) {
+    if (isAdmin && e.key === "Enter" && e.target.classList && e.target.classList.contains("card")) openPanel(e.target.getAttribute("data-card"));
+  });
+  document.getElementById("undoBtn").addEventListener("click", function () {
+    if (!pendingUndo) return;
+    var id = pendingUndo; pendingUndo = null;
+    send("POST", api + "/moves/" + id + "/undo" + query, {}, true).then(function (d) {
+      toast(d.job_id + " moved back to " + d.back_to + ".", null);
+      return load();
+    }).catch(function (err) { toast("Undo failed: " + err.message, null); });
+  });
+
+  // ---- Admin edit panel (only reachable when the server says role=admin; the read-only server rejects PATCH anyway) ----
+  var panel = document.getElementById("panel"), scrim = document.getElementById("scrim");
+  function closePanel() { panel.className = ""; scrim.className = ""; panel.setAttribute("aria-hidden", "true"); panelOpen = false; editing = null; }
+  scrim.addEventListener("click", closePanel);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && panelOpen) closePanel(); });
+  function input(f, job) {
+    var key = f[0], v = job[key] == null ? "" : job[key];
+    if (f[2] === "date") v = String(v).slice(0, 10);
+    var cls = f[3] ? ' class="wide"' : '';
+    var ctl;
+    if (f[2] === "area") ctl = '<textarea name="' + key + '">' + esc(v) + '</textarea>';
+    else if (f[2] === "stage") ctl = '<select name="stage">' + STAGES.map(function (s) { return '<option value="' + esc(s[0]) + '"' + (s[0] === v ? " selected" : "") + '>' + esc(s[1] + " — " + s[0]) + '</option>'; }).join("") + '</select>';
+    else if (f[2] === "owner") ctl = '<input name="owner" list="owners" value="' + esc(v) + '"><datalist id="owners"><option>Outside sales</option><option>Inside sales</option><option>Vendor</option><option>Customer</option></datalist>';
+    else ctl = '<input name="' + key + '" type="' + (f[2] === "number" ? "number" : f[2]) + '"' + (f[2] === "number" ? ' step="0.01"' : '') + ' value="' + esc(v) + '">';
+    return '<label' + cls + '>' + esc(f[1]) + ctl + '</label>';
+  }
+  function openPanel(id) {
+    if (!isAdmin || !id) return;
+    fetch(base + "/api/jobs/" + encodeURIComponent(id), {credentials: "same-origin", cache: "no-store"}).then(function (r) {
+      if (!r.ok) throw new Error("Could not open " + id);
+      return r.json();
+    }).then(function (job) {
+      editing = job;
+      var locked = (job.manual_overrides && job.manual_overrides.locked) || [];
+      panel.innerHTML = '<div class="ph"><h3>Edit ' + esc(job.id) + '</h3><button class="x" type="button" aria-label="Close">✕</button></div>' +
+        '<form class="pb" id="editForm">' +
+        '<div class="hotrow"><button type="button" class="flame' + (isHot(job) ? ' on' : '') + '" id="panelHot" aria-pressed="' + (isHot(job) ? 'true' : 'false') + '">' + FL + ' ' + (isHot(job) ? 'HOT — on' : 'Mark HOT') + '</button><span style="color:var(--muted);font-size:14px">HOT jobs go to the top of their column.</span></div>' + FIELDS.map(function (f) { return input(f, job); }).join("") +
+        '<label class="wide">Add a note<textarea name="__note" placeholder="Optional. Saved to the job notes."></textarea></label>' +
+        '<div class="notes">' + ((job.notes || []).length ? "Notes:" + job.notes.slice(-5).map(function (n) { return '<div>' + esc(n.body) + '</div>'; }).join("") : "No notes yet.") +
+        (locked.length ? '<p>Locked by hand (auto-updates won’t change these): ' + esc(locked.join(", ")) + '</p>' : '') + '</div></form>' +
+        '<div class="pf"><span class="msg" id="pmsg">Only the fields you change are saved.</span><button class="x" type="button" data-close="1" style="width:auto;padding:0 16px;border-radius:10px">Cancel</button><button class="save" type="button" id="saveBtn">Save</button></div>';
+      panel.querySelector(".ph .x").addEventListener("click", closePanel);
+      panel.querySelector("[data-close]").addEventListener("click", closePanel);
+      panel.querySelector("#saveBtn").addEventListener("click", save);
+      panel.querySelector("#panelHot").addEventListener("click", function () {
+        var b = this, on = b.getAttribute("aria-pressed") !== "true";
+        b.setAttribute("aria-pressed", on ? "true" : "false"); b.className = "flame" + (on ? " on" : ""); b.innerHTML = FL + " " + (on ? "HOT — on" : "Mark HOT");
+      });
+      panel.className = "open"; scrim.className = "open"; panel.setAttribute("aria-hidden", "false"); panelOpen = true;
+      var first = panel.querySelector("input,textarea"); if (first) first.focus();
+    }).catch(function (e) { toast(e.message, null); });
+  }
+  function save() {
+    if (!editing) return;
+    var form = document.getElementById("editForm"), msg = document.getElementById("pmsg"), patch = {};
+    FIELDS.forEach(function (f) {
+      var key = f[0], el = form.elements[key]; if (!el) return;
+      var now = el.value.trim(), was = editing[key] == null ? "" : String(editing[key]);
+      if (f[2] === "date") was = was.slice(0, 10);
+      if (f[2] === "number") { if ((now === "" ? "" : Number(now)) === (was === "" ? "" : Number(was))) return; patch[key] = now === "" ? null : Number(now); return; }
+      if (now !== was.trim()) patch[key] = (now === "" && (f[2] === "date")) ? null : now;
+    });
+    var hotNow = document.getElementById("panelHot").getAttribute("aria-pressed") === "true";
+    if (hotNow !== isHot(editing)) patch.priority = hotNow ? "hot" : null;
+    var note = form.elements["__note"].value.trim();
+    if (!Object.keys(patch).length && !note) { msg.textContent = "Nothing changed."; return; }
+    var btn = document.getElementById("saveBtn"); btn.disabled = true; msg.className = "msg"; msg.textContent = "Saving…";
+    var id = encodeURIComponent(editing.id);
+    var p = Object.keys(patch).length ? send("PATCH", base + "/api/jobs/" + id, patch) : Promise.resolve(null);
+    p.then(function () { return note ? send("POST", base + "/api/jobs/" + id + "/notes", {body: note}) : null; })
+     .then(function () { closePanel(); toast("Saved " + editing_id_text(id) + ".", null); return load(); })
+     .catch(function (e) { msg.className = "msg bad"; msg.textContent = "Not saved: " + e.message; btn.disabled = false; });
+  }
+  function isHot(job) { return String(job.priority || "").toLowerCase() === "hot"; }
+  function editing_id_text(id) { return decodeURIComponent(id); }
+
+  load();
+  setInterval(function () { if (!pendingUndo && !busy && !panelOpen) load(); }, 60000);
+})();
+</script>
+</body>
+</html>
